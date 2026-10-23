@@ -10,6 +10,7 @@ import AsyncSelect from "react-select/async";
 import CreatableSelect from "react-select/creatable";
 import AsyncCreatableSelect from "react-select/async-creatable";
 import { cn } from "../../utils";
+import { detectDarkMode } from "../../utils/theme";
 import { OptionBadge } from "../primitives/Badge";
 import type { SelectOption } from "../../types";
 
@@ -98,67 +99,15 @@ const DARK: TokenSet = {
 };
 
 /**
- * Returns true when dark mode is active.
- *
- * Walks up the DOM tree from the [data-reaktiform] element to find
- * any ancestor with a dark mode indicator. Supports all common conventions:
- *   • class="dark"                — Tailwind, shadcn, Next.js themes
- *   • data-theme="dark"           — Radix UI, shadcn (data attr mode), many libs
- *   • data-color-mode="dark"      — GitHub Primer, custom setups
- *   • data-bs-theme="dark"        — Bootstrap 5.3+
- *   • color-scheme: dark on :root — CSS-only dark mode
- *   • OS preference (fallback)    — when no explicit class is set
- *
- * Called fresh on every dropdown open so it always reflects the CURRENT theme.
+ * Returns true when dark mode is active. Called fresh on every dropdown open
+ * so it always reflects the CURRENT theme. Starts at the grid root's parent —
+ * the root's own `.dark` class is reaktiform's output, not the app's theme.
  */
 function isDarkMode(): boolean {
   if (typeof document === "undefined") return false;
-
-  // ── 1. Walk up DOM from [data-reaktiform] — catches dark mode on any ancestor
-  const reactiformEl = document.querySelector("[data-reaktiform]");
-  if (reactiformEl) {
-    let el: Element | null = reactiformEl;
-    while (el) {
-      if (
-        el.classList.contains("dark") || // Tailwind / class-based
-        el.getAttribute("data-theme") === "dark" || // Radix, shadcn, etc.
-        el.getAttribute("data-color-mode") === "dark" || // GitHub Primer
-        el.getAttribute("data-bs-theme") === "dark" // Bootstrap 5.3+
-      )
-        return true;
-      el = el.parentElement;
-    }
-  }
-
-  // ── 2. Check document root elements directly (fastest path for Tailwind)
-  const html = document.documentElement;
-  const body = document.body;
-  if (
-    html.classList.contains("dark") ||
-    html.getAttribute("data-theme") === "dark" ||
-    html.getAttribute("data-color-mode") === "dark" ||
-    html.getAttribute("data-bs-theme") === "dark" ||
-    body?.classList.contains("dark")
-  )
-    return true;
-
-  // ── 3. CSS color-scheme property on :root (CSS-only dark mode)
-  if (typeof getComputedStyle !== "undefined") {
-    const scheme = getComputedStyle(html).colorScheme;
-    if (scheme && scheme.includes("dark") && !scheme.includes("light"))
-      return true;
-  }
-
-  // ── 4. OS-level preference — only use when no explicit class is set
-  //    (prevents OS dark + app light from incorrectly triggering dark mode)
-  if (
-    !html.classList.contains("light") &&
-    html.getAttribute("data-theme") !== "light" &&
-    window.matchMedia?.("(prefers-color-scheme: dark)").matches
-  )
-    return true;
-
-  return false;
+  return detectDarkMode(
+    document.querySelector("[data-reaktiform]")?.parentElement,
+  );
 }
 
 // ─────────────────────────────────────────────────────────────

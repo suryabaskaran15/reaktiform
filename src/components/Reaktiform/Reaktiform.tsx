@@ -12,6 +12,7 @@ import { cn } from "../../utils";
 import { GridStoreProvider, useGridStore } from "../../store";
 import { useReaktiform } from "../../hooks/useReaktiform";
 import { useKeyboardNav } from "../../hooks/useKeyboardNav";
+import { useIsDarkMode } from "../../hooks/useIsDarkMode";
 import { mergedRow } from "../cells/CellRenderer";
 import { ReaktiformPanel } from "../ReaktiformPanel/ReaktiformPanel";
 import { ColumnHeaderMemo } from "./ColumnHeader";
@@ -669,33 +670,6 @@ function ReaktiformInner<TData = Record<string, unknown>>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [virtualItems]);
 
-  // ── Dark mode: resolve from prop → CSS class walk → OS preference
-  const isDark =
-    props.darkMode !== undefined
-      ? props.darkMode // explicit prop — highest priority
-      : typeof document !== "undefined" &&
-        (() => {
-          let el: Element | null = document.querySelector("[data-reaktiform]");
-          while (el) {
-            if (
-              el.classList.contains("dark") ||
-              el.getAttribute("data-theme") === "dark" ||
-              el.getAttribute("data-color-mode") === "dark" ||
-              el.getAttribute("data-bs-theme") === "dark"
-            )
-              return true;
-            el = el.parentElement;
-          }
-          const html = document.documentElement;
-          return (
-            html.classList.contains("dark") ||
-            html.getAttribute("data-theme") === "dark" ||
-            document.body?.classList.contains("dark") ||
-            (!html.classList.contains("light") &&
-              window.matchMedia?.("(prefers-color-scheme: dark)").matches)
-          );
-        })();
-
   // ── Explicit maxHeight/minHeight always win — autoHeight only applies
   // when neither is set, so passing a fixed value never gets silently ignored.
   const useAutoHeight =
@@ -724,6 +698,10 @@ function ReaktiformInner<TData = Record<string, unknown>>(
   // createPortal to document.body and the keyboard hint is position:fixed.
   // Adding an in-flow child to the root would silently skew it.
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // ── Dark mode: `darkMode` prop → ancestor/root markers → OS preference.
+  // Live — re-renders on theme switch, for the JS-styled cells that read it.
+  const isDark = useIsDarkMode(rootRef, props.darkMode);
   const [chromeDelta, setChromeDelta] = useState(0);
   useEffect(() => {
     // Never measure while the page panel is showing: the root's height IS the
@@ -767,6 +745,9 @@ function ReaktiformInner<TData = Record<string, unknown>>(
       ref={rootRef}
       // When darkMode prop or auto-detection says dark, add the .dark class
       // so all [data-reaktiform] CSS var overrides take effect automatically.
+      // Also covers OS-preference / color-scheme dark, which the CSS can't
+      // see on its own. Safe from self-latching: detection never reads this
+      // element (see useIsDarkMode).
       className={cn(
         "rf-flex rf-flex-col w-full",
         props.autoHeight && "h-full min-h-0",
