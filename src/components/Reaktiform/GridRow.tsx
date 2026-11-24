@@ -7,6 +7,11 @@ import type { Row, ColumnDef } from "../../types";
 import type { GridApi } from "./types";
 import { CF_TEXT_COLOR } from "../../utils/cfColors";
 
+// A tint stacked on the opaque grid surface: one gradient layer of the tint
+// over a solid base colour, so a translucent tint still yields an opaque cell.
+const overSurface = (tint: string) =>
+  `linear-gradient(${tint}, ${tint}), var(--rf-surface)`;
+
 // ─────────────────────────────────────────────────────────────
 //  GRID ROW — one <tr> of grid data, extracted from Reaktiform.tsx
 //  as a React.memo boundary.
@@ -174,6 +179,21 @@ function GridRowImpl<TData>({
         : isSelected
           ? "var(--rf-accent)"
           : undefined;
+  // Every <td> paints its own background and it must be OPAQUE: pinned cells
+  // cover the columns scrolling beneath them, and the rest must match them.
+  // Row-state tokens may be translucent (a consumer theme can map
+  // --rf-row-dirty to an rgba tint), so the tint is layered over the opaque
+  // --rf-surface rather than painted on its own — painted alone, a dirty or
+  // selected row's pinned cells let the scrolled cells show through.
+  const rowTint = isDirty
+    ? "var(--rf-row-dirty)"
+    : isSelected
+      ? "var(--rf-row-selected)"
+      : cfActive
+        ? "var(--rf-cf-bg)"
+        : null;
+  const rowCellBg = rowTint ? overSurface(rowTint) : "var(--rf-surface)";
+
   const edgeBorder = edgeAccentColor
     ? `3px solid ${edgeAccentColor}`
     : undefined;
@@ -247,13 +267,7 @@ function GridRowImpl<TData>({
             width: COL_WIDTHS.cb,
             padding: 0,
             borderRight: "1px solid var(--rf-border)",
-            background: isDirty
-              ? "var(--rf-row-dirty)"
-              : isSelected
-                ? "var(--rf-row-selected)"
-                : cfActive
-                  ? "var(--rf-cf-bg)"
-                  : "var(--rf-surface)",
+            background: rowCellBg,
             position: "sticky",
             left: pinOffsets["_cb"] ?? 0,
             zIndex: 20,
@@ -317,13 +331,7 @@ function GridRowImpl<TData>({
             width: COL_WIDTHS.rn,
             padding: 0,
             borderRight: "1px solid var(--rf-border)",
-            background: isDirty
-              ? "var(--rf-row-dirty)"
-              : isSelected
-                ? "var(--rf-row-selected)"
-                : cfActive
-                  ? "var(--rf-cf-bg)"
-                  : "var(--rf-surface)",
+            background: rowCellBg,
             position: "sticky",
             left: pinOffsets["_rn"] ?? 40,
             zIndex: 20,
@@ -425,13 +433,7 @@ function GridRowImpl<TData>({
             width: COL_WIDTHS.exp,
             padding: 0,
             borderRight: "1px solid var(--rf-border)",
-            background: isDirty
-              ? "var(--rf-row-dirty)"
-              : isSelected
-                ? "var(--rf-row-selected)"
-                : cfActive
-                  ? "var(--rf-cf-bg)"
-                  : "var(--rf-surface)",
+            background: rowCellBg,
             position: "sticky",
             left: pinOffsets["_exp"] ?? 84,
             zIndex: 20,
@@ -559,14 +561,8 @@ function GridRowImpl<TData>({
         // opaque barriers when scrolling horizontally past sticky pinned
         // columns.
         const cellBg = isEditing
-          ? "var(--rf-accent-bg)"
-          : isDirty
-            ? "var(--rf-row-dirty)"
-            : isSelected
-              ? "var(--rf-row-selected)"
-              : cfActive
-                ? "var(--rf-cf-bg)"
-                : "var(--rf-surface)";
+          ? overSurface("var(--rf-accent-bg)")
+          : rowCellBg;
 
         return (
           <td

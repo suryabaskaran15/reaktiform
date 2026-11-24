@@ -44,6 +44,7 @@ export function useReaktiform<TData = Record<string, unknown>>(
     // Edit Lock
     editLocked: editLockedProp,
     onEditLockedChange,
+    onDirtyChange,
     isLoading: isLoadingProp = false,
     isFetching: isFetchingProp = false,
     isFetchingMore: isFetchingMoreProp = false,
@@ -432,6 +433,19 @@ export function useReaktiform<TData = Record<string, unknown>>(
     ...(onSaveSuccess !== undefined && { onSaveSuccess }),
     ...(onSaveError !== undefined && { onSaveError }),
   });
+
+  // ── Unsaved-edits notification — reports only real changes of the count
+  // (starts from 0, so a clean grid never fires on mount). Ref-held callback:
+  // an inline arrow from the consumer must not re-run the effect each render.
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  onDirtyChangeRef.current = onDirtyChange;
+  const reportedDirtyCount = useRef(0);
+  const { dirtyCount } = draft;
+  useEffect(() => {
+    if (dirtyCount === reportedDirtyCount.current) return;
+    reportedDirtyCount.current = dirtyCount;
+    onDirtyChangeRef.current?.(dirtyCount);
+  }, [dirtyCount]);
 
   // ── Undo / Redo
   const undoRedo = useUndo<TData>({

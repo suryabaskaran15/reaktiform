@@ -4,6 +4,39 @@ All notable changes to reaktiform will be documented here.
 
 ## [Unreleased]
 
+## [1.2.21] — 2026-11-24
+
+### Added
+
+- **`onDirtyChange?: (dirtyCount: number) => void`** on `GridConfig` (and the
+  headless `useReaktiform`). Called whenever the number of rows holding
+  unsaved edits changes — the same count as the toolbar's "N unsaved" badge,
+  unsaved new rows included. It fires only on an actual change, so a clean
+  grid never calls it on mount. Use it to warn before the user leaves the
+  page with unsaved edits:
+
+  ```tsx
+  <Reaktiform onDirtyChange={(count) => setHasUnsaved(count > 0)} />
+  ```
+
+### Fixed
+
+- **Pinned columns on a dirty / selected / conditionally-formatted row are
+  no longer see-through.** Every cell painted the row-state token
+  (`--rf-row-dirty`, `--rf-row-selected`, `--rf-cf-bg`, and
+  `--rf-accent-bg` for the editing cell) as its only background. A host
+  theme that maps those to translucent colours (e.g. an `rgba(..., 0.12)`
+  amber) made the sticky checkbox, row-number, expander and pinned data
+  columns transparent, so cells scrolled horizontally beneath them showed
+  through. The tint is now layered over the opaque `--rf-surface`
+  (`linear-gradient(tint, tint), var(--rf-surface)`), so cells are opaque
+  whatever the theme supplies. Opaque tokens (the built-in defaults) look
+  the same as before.
+
+## [1.2.11 – 1.2.20]
+
+_Released incrementally between 1.2.11 and 1.2.20; not itemised per version._
+
 ### Fixed
 
 - **Conditional formatting is readable in dark mode, and the rule's text

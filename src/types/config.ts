@@ -827,6 +827,19 @@ export type GridConfig<TData = Record<string, unknown>> = {
   onEditLockedChange?: (locked: boolean) => void;
 
   /**
+   * Called whenever the number of rows holding unsaved edits (a pending
+   * `_draft`, including unsaved new rows) changes — the same count the
+   * toolbar's "N unsaved" badge shows. Fires once on mount only if the
+   * count is already non-zero.
+   *
+   * Use it to warn before the user leaves the page with unsaved edits.
+   *
+   * @example
+   * onDirtyChange={(count) => setHasUnsaved(count > 0)}
+   */
+  onDirtyChange?: (dirtyCount: number) => void;
+
+  /**
    * Initial Edit Lock state when uncontrolled (no `editLocked` prop
    * passed). Ignored once a saved value exists under `storageKey`, since
    * a user's lock preference is expected to persist across reloads.
