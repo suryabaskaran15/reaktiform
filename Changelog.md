@@ -4,6 +4,16 @@ All notable changes to reaktiform will be documented here.
 
 ## [Unreleased]
 
+## [1.2.23] — 2026-11-25
+
+### Fixed
+
+- **The detail panel now closes when the row it shows is removed.**
+  Discarding an unsaved new row (or deleting a row, or undoing an add) left
+  the drawer / modal / page open on its empty "Select a row to view
+  details" state. `removeRowFromStore` now clears `panelRowId` when it
+  matches the removed row.
+
 ## [1.2.22] — 2026-11-25
 
 ### Added

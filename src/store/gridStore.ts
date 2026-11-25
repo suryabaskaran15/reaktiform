@@ -339,6 +339,10 @@ export const createGridStore = (initialOverrides?: Partial<GridState>) =>
                 (r) => (r as Record<string, unknown>)["_id"] !== rowId,
               );
               state.selectedIds.delete(rowId);
+              // A panel showing a row that no longer exists would fall back to
+              // its empty "Select a row" state — close it instead (discarding
+              // an unsaved new row, deleting, undoing an add).
+              if (state.panelRowId === rowId) state.panelRowId = null;
             }),
 
           updateRowInStore: (rowId, data) =>

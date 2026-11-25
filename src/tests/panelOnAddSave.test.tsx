@@ -58,6 +58,30 @@ describe("openPanelOnAdd", () => {
   });
 });
 
+describe("panel closes when its row is removed", () => {
+  it("closes after discarding the unsaved new row it shows", () => {
+    const { result } = setup({ openPanelOnAdd: true });
+    let id = "";
+    act(() => {
+      id = result.current.addRow();
+    });
+    expect(result.current.panelRowId).toBe(id);
+    act(() => result.current.discardRow(id));
+    expect(result.current.panelRowId).toBeNull();
+  });
+
+  it("stays open when a different new row is discarded", () => {
+    const { result } = setup();
+    let id = "";
+    act(() => {
+      id = result.current.addRow();
+    });
+    act(() => result.current.openPanel("1"));
+    act(() => result.current.discardRow(id));
+    expect(result.current.panelRowId).toBe("1");
+  });
+});
+
 describe("closePanelOnSave", () => {
   it("closes the panel after its own row saves when enabled", async () => {
     const { result } = setup({ closePanelOnSave: true });
