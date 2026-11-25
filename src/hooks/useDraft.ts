@@ -28,6 +28,9 @@ type UseDraftOptions<TData> = {
   // Internal: fires with the row's _id when a save fails.
   // useReaktiform uses this to auto-open the error popover for that row.
   onRowSaveError?: (rowInternalId: string) => void;
+  // Internal: fires with the row's _id after a save succeeds.
+  // useReaktiform uses this for closePanelOnSave.
+  onRowSaveSuccess?: (rowInternalId: string) => void;
   // Internal: marks/unmarks a row as in-flight during API call.
   // Prevents data-sync effect from overwriting store with stale incoming data.
   setSavingRow?: (rowId: string, saving: boolean) => void;
@@ -48,6 +51,7 @@ export function useDraft<TData = Record<string, unknown>>({
   onSaveSuccess,
   onSaveError,
   onRowSaveError,
+  onRowSaveSuccess,
   setSavingRow,
   computed,
 }: UseDraftOptions<TData>) {
@@ -342,6 +346,7 @@ export function useDraft<TData = Record<string, unknown>>({
       try {
         onSaveSuccess?.(finalData as unknown as TData, isNew);
       } catch {}
+      onRowSaveSuccess?.(row._id);
 
       // Push to undo history
       actions.pushHistory({
@@ -368,6 +373,7 @@ export function useDraft<TData = Record<string, unknown>>({
       onSaveSuccess,
       onSaveError,
       onRowSaveError,
+      onRowSaveSuccess,
       setSavingRow,
     ],
   );

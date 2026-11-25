@@ -4,6 +4,23 @@ All notable changes to reaktiform will be documented here.
 
 ## [Unreleased]
 
+## [1.2.22] — 2026-11-25
+
+### Added
+
+- **`openPanelOnAdd?: boolean`** (default `false`) on `GridConfig` (and the
+  headless `useReaktiform`). When set, adding a row also opens its detail
+  panel in the current panel mode (drawer / modal / page). Covers every add
+  entry point — toolbar button, footer button and `addRow()`. Closing the
+  panel without saving keeps the unsaved row in the grid.
+- **`closePanelOnSave?: boolean`** (default `false`). When set, the detail
+  panel closes after the row it shows is saved successfully. Saving any
+  other row never closes it.
+
+  ```tsx
+  <Reaktiform openPanelOnAdd closePanelOnSave />
+  ```
+
 ## [1.2.21] — 2026-11-24
 
 ### Added

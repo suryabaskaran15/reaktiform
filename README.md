@@ -780,6 +780,8 @@ type ColumnDef<TData = Record<string, unknown>> = {
 | `toolbarRight` | `ReactNode`        | —                       | Slot before "+ New Record" button |
 | `panelMode`    | `'drawer' \| 'modal'` | `'drawer'`          | How the detail panel presents itself |
 | `panelWidth`   | `number`           | `440` / `720`           | Panel width (drawer / modal default) |
+| `openPanelOnAdd` | `boolean`       | `false`                 | Open the detail panel for a newly added row |
+| `closePanelOnSave` | `boolean`     | `false`                 | Close the detail panel after its row saves |
 
 #### Detail Panel — drawer, modal or page
 

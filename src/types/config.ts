@@ -703,6 +703,24 @@ export type GridConfig<TData = Record<string, unknown>> = {
   /** Called when a new empty row is added via the "Add record" button. */
   onAdd?: (row: TData) => void;
 
+  /**
+   * Open the detail panel for a newly added row right away, in the current
+   * panel mode (drawer / modal / page). Applies to every add entry point
+   * (toolbar button, footer button, `addRow()` from the headless hook).
+   * Closing the panel without saving keeps the unsaved row in the grid.
+   *
+   * @default false
+   */
+  openPanelOnAdd?: boolean;
+
+  /**
+   * Close the detail panel after the row it shows is saved successfully.
+   * Saving any other row never closes it.
+   *
+   * @default false
+   */
+  closePanelOnSave?: boolean;
+
   // ── Save result callbacks ─────────────────────────────────
 
   /**

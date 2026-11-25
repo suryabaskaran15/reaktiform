@@ -69,6 +69,8 @@ export function useReaktiform<TData = Record<string, unknown>>(
     onDelete,
     onBulkDelete,
     onAdd,
+    openPanelOnAdd = false,
+    closePanelOnSave = false,
     onSaveSuccess,
     onSaveError,
     // Initial state
@@ -417,12 +419,27 @@ export function useReaktiform<TData = Record<string, unknown>>(
     onRowSaveErrorRef.current?.(rowInternalId);
   }, []);
 
+  // onRowSaveSuccess: called by useDraft after a save succeeds. With
+  // closePanelOnSave, closes the panel — only when the saved row is the one
+  // it shows. Refs keep the callback stable (useDraft's saveRow deps) while
+  // still reading the latest flag and open row.
+  const closePanelOnSaveRef = useRef(closePanelOnSave);
+  closePanelOnSaveRef.current = closePanelOnSave;
+  const panelRowIdRef = useRef(panelRowId);
+  panelRowIdRef.current = panelRowId;
+  const onRowSaveSuccessStable = useCallback((rowInternalId: string) => {
+    if (!closePanelOnSaveRef.current) return;
+    if (panelRowIdRef.current !== rowInternalId) return;
+    actionsRef.current.setPanelRowId(null);
+  }, []);
+
   const draft = useDraft<TData>({
     columns,
     rowIdKey,
     computed,
     setSavingRow: setSavingRowStable,
     onRowSaveError: onRowSaveErrorStable,
+    onRowSaveSuccess: onRowSaveSuccessStable,
     ...(onCreate !== undefined && { onCreate }),
     ...(onUpdate !== undefined && { onUpdate }),
     ...(onSave !== undefined && { onSave }),
@@ -729,6 +746,18 @@ export function useReaktiform<TData = Record<string, unknown>>(
   );
   const closePanel = useCallback(() => actions.setPanelRowId(null), [actions]);
 
+  // addRow — draft.addRow plus openPanelOnAdd. Wrapped here (not in the add
+  // buttons) so every entry point, headless callers included, behaves the same.
+  const { addRow: draftAddRow } = draft;
+  const addRow = useCallback(
+    (defaultValues?: Partial<TData>) => {
+      const id = draftAddRow(defaultValues);
+      if (openPanelOnAdd) actions.setPanelRowId(id);
+      return id;
+    },
+    [draftAddRow, openPanelOnAdd, actions],
+  );
+
   // activateCell — gates the col.computed business rule (a fact about the
   // column definition) before writing to the store. Kept separate from the
   // permissions/Edit-Lock gate, which is Reaktiform.tsx-local (canEditCell,
@@ -808,6 +837,7 @@ export function useReaktiform<TData = Record<string, unknown>>(
     // Reaktiform.tsx sets this to auto-open the error popover on save failure
     onRowSaveErrorRef,
     ...draft,
+    addRow,
     ...undoRedo,
     ...cf,
     getComputedValue: computed.getComputedValue,
