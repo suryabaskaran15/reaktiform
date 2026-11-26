@@ -232,6 +232,9 @@ function GridRowImpl<TData>({
     <tr
       key={rowId}
       data-row-id={rowId}
+      // Hook for consumer styling: the row holding the active (keyboard-focused
+      // or editing) cell. Reaktiform paints no row highlight of its own.
+      data-rf-active={isKbFocused || editingColKey !== null || undefined}
       data-rf-cf={cfActive && cfResult?.tone === null ? "custom" : undefined}
       data-disabled={isDisabled || undefined}
       style={{
@@ -254,6 +257,12 @@ function GridRowImpl<TData>({
         if (target.tagName !== "BUTTON" && target.tagName !== "INPUT") {
           onRowClick?.(consumerRowData);
         }
+      }}
+      onContextMenu={() => {
+        if (isDisabled) return;
+        // Non-data cells (row number, checkbox): keep the current column.
+        // Data cells already moved focus in their own handler.
+        setFocus(rowId, storeInstance.getState().kbFocusColIdx ?? 0);
       }}
       onDoubleClick={() => {
         if (isDisabled) return;
@@ -624,6 +633,9 @@ function GridRowImpl<TData>({
               }
               setFocus(rowId, cIdx);
             }}
+            // Right-click moves the active cell here (no edit) before the
+            // context menu opens — the menu always acts on the focused row.
+            onContextMenu={() => setFocus(rowId, cIdx)}
           >
             <CellRenderer
               row={row}

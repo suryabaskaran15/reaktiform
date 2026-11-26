@@ -6,6 +6,7 @@ import React, {
   useRef,
   useMemo,
   useEffect,
+  useImperativeHandle,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "../../utils";
@@ -44,6 +45,22 @@ function ReaktiformInner<TData = Record<string, unknown>>(
   props: GridConfig<TData>,
 ) {
   const grid = useReaktiform<TData>(props);
+
+  // Imperative handle (apiRef). Rows/selection are read through a ref so the
+  // handle keeps one identity instead of being rebuilt on every data change.
+  const apiStateRef = useRef({ rows: grid.rows, selectedIds: grid.selectedIds });
+  apiStateRef.current = { rows: grid.rows, selectedIds: grid.selectedIds };
+  useImperativeHandle(
+    props.apiRef,
+    () => ({
+      openPanel: grid.openPanel,
+      closePanel: grid.closePanel,
+      getRow: (rowId: string) =>
+        apiStateRef.current.rows.find((r) => r._id === rowId),
+      getSelectedIds: () => Array.from(apiStateRef.current.selectedIds),
+    }),
+    [grid.openPanel, grid.closePanel],
+  );
 
   // Single read of the whole editingCell object — only used by the
   // click-away handler below. Per-cell isEditing checks read their own
@@ -739,6 +756,27 @@ function ReaktiformInner<TData = Record<string, unknown>>(
       ? gridMinHeight + chromeDelta
       : `calc(${gridMinHeight} + ${chromeDelta}px)`;
 
+  // Click-away: end the active edit when clicking (or right-clicking) outside it.
+  const handleClickAway = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    // Portaled floating editors (e.g. RichTextPopover) are never a
+    // DOM descendant of activeCellRef's <td> even though they're
+    // logically "inside" the active cell — the primary guard against
+    // this is the popover's own stopPropagation(), this check is
+    // defense-in-depth for any future portaled cell editor that
+    // forgets it.
+    const insidePopover = target?.closest?.(
+      "[data-rf-richtext-popover]",
+    );
+    if (
+      editingCell &&
+      !activeCellRef.current?.contains(target) &&
+      !insidePopover
+    ) {
+      deactivateCell();
+    }
+  };
+
   return (
     <div
       data-reaktiform
@@ -839,25 +877,10 @@ function ReaktiformInner<TData = Record<string, unknown>>(
             // contain: 'strict',  ← removed
             position: "relative", // establishes stacking context for sticky thead only
           }}
-          onClick={(e) => {
-            const target = e.target as HTMLElement;
-            // Portaled floating editors (e.g. RichTextPopover) are never a
-            // DOM descendant of activeCellRef's <td> even though they're
-            // logically "inside" the active cell — the primary guard against
-            // this is the popover's own stopPropagation(), this check is
-            // defense-in-depth for any future portaled cell editor that
-            // forgets it.
-            const insidePopover = target?.closest?.(
-              "[data-rf-richtext-popover]",
-            );
-            if (
-              editingCell &&
-              !activeCellRef.current?.contains(target) &&
-              !insidePopover
-            ) {
-              deactivateCell();
-            }
-          }}
+          onClick={handleClickAway}
+          // Right-click elsewhere ends an open edit too (Excel / Sheets behaviour);
+          // the cell's own onContextMenu then moves focus to the clicked cell.
+          onContextMenu={handleClickAway}
         >
           <table
             className="border-separate border-spacing-0"

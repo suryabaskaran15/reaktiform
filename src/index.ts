@@ -108,6 +108,7 @@ export type {
 
   // Config
   GridConfig,
+  ReaktiformApi,
   GridFeatures,
   GridLabels,
   GridPermissions,

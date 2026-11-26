@@ -286,8 +286,6 @@ function ColumnHeader({
             >
               <Filter className="w-[11px] h-[11px]" />
             </button>
-
-            <div className="w-px rf-icon-sm bg-rf-border mx-[1px] rf-flex-shrink-0" />
           </>
         )}
 
@@ -315,7 +313,6 @@ function ColumnHeader({
         {/* Group */}
         {col.groupable && (
           <>
-            <div className="w-px rf-icon-sm bg-rf-border mx-[1px] rf-flex-shrink-0" />
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -337,7 +334,6 @@ function ColumnHeader({
         {/* Aggregation cycle (number columns only) */}
         {col.type === "number" && !col.computed && onCycleAggregation && (
           <>
-            <div className="w-px rf-icon-sm bg-rf-border mx-[1px] rf-flex-shrink-0" />
             <button
               onClick={(e) => {
                 e.stopPropagation();

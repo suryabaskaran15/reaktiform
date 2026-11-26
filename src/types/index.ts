@@ -23,6 +23,7 @@ export type {
 } from './filter'
 export type {
   GridConfig,
+  ReaktiformApi,
   GridFeatures,
   GridLabels,
   GridPermissions,

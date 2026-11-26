@@ -453,6 +453,25 @@ export type PersistedGridState = {
  * />
  * ```
  */
+/**
+ * Imperative handle for driving a grid from outside — e.g. a context menu
+ * opening a row's detail panel. Pass a ref via `apiRef`.
+ *
+ * @example
+ * const api = useRef<ReaktiformApi<Risk>>(null)
+ * <Reaktiform apiRef={api} ... />
+ * api.current?.openPanel(rowId)
+ */
+export type ReaktiformApi<TData = Record<string, unknown>> = {
+  /** Open the detail panel for a row (row `_id`, i.e. `data-row-id`). */
+  openPanel: (rowId: string) => void;
+  closePanel: () => void;
+  /** Look up a loaded row (draft-merged) by `_id`. */
+  getRow: (rowId: string) => Row<TData> | undefined;
+  /** Ids of the currently checkbox-selected rows. */
+  getSelectedIds: () => string[];
+};
+
 export type GridConfig<TData = Record<string, unknown>> = {
   // ── Required ───────────────────────────────────────────────
 
@@ -1150,6 +1169,12 @@ export type GridConfig<TData = Record<string, unknown>> = {
    * ```
    */
   storageKey?: string;
+
+  /**
+   * Imperative handle — see `ReaktiformApi`. Lets the consumer open a row's
+   * panel, read a row or the selection from outside the grid.
+   */
+  apiRef?: React.Ref<ReaktiformApi<TData>>;
 
   /**
    * Called every time `storageKey` writes to localStorage — receives the
